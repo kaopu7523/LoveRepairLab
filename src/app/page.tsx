@@ -94,7 +94,7 @@ export default function Home() {
   // 开始游戏
   const startGame = () => {
     setGamePhase("playing");
-    setForgivenessScore(0);
+    setForgivenessScore(50); // 初始值改为50，有缓冲空间
     setConversationCount(0);
     setMessages([]);
     setCurrentAudioUrl("");
@@ -193,9 +193,10 @@ export default function Home() {
                     // 检查游戏结束条件
                     if (newScore >= 100) {
                       endGame("win");
-                    } else if (newScore <= 0 && conversationCount > 0) {
+                    } else if (newScore <= 5 && conversationCount >= 2) {
+                      // 只有对话至少2次且原谅值降为5以下才分手
                       endGame("lose");
-                    } else if (conversationCount >= 9) {
+                    } else if (conversationCount >= 10) {
                       endGame("timeout");
                     }
 

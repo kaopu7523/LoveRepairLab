@@ -140,26 +140,14 @@ export async function POST(request: NextRequest) {
             }
           }
 
-          // 分析情绪变化
+          // 分析情绪变化 - 优化关键词和权重
           const positiveKeywords = [
-            "原谅",
-            "算了",
-            "没事",
-            "接受",
-            "开心",
-            "高兴",
-            "好啦",
-            "好吧",
+            "原谅", "算了", "没事", "接受", "开心", "高兴", "好啦", "好吧",
+            "好吧", "没关系", "不生气", "谢谢你", "爱", "感动", "理解"
           ];
           const negativeKeywords = [
-            "生气",
-            "不想",
-            "不管",
-            "哼",
-            "难过",
-            "伤心",
-            "失望",
-            "不可理喻",
+            "生气", "不想", "不管", "哼", "难过", "伤心", "失望", "不可理喻",
+            "不想理", "滚", "烦", "讨厌", "走开"
           ];
 
           let positiveCount = 0;
@@ -172,8 +160,9 @@ export async function POST(request: NextRequest) {
             if (fullResponse.includes(keyword)) negativeCount++;
           });
 
-          // 计算情绪评分
-          emotionScore = (positiveCount - negativeCount) * 2;
+          // 计算情绪评分 - 降低惩罚力度，正面奖励更多
+          // 基础分：每句话至少+2分（正常道歉也有效果）
+          emotionScore = 2 + (positiveCount * 5) - (negativeCount * 3);
 
           // 生成语音
           let audioUri = "";
