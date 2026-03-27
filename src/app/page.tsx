@@ -218,7 +218,8 @@ export default function Home() {
                       )
                     );
                     setForgivenessScore(newScore);
-                    setConversationCount((prev) => prev + 1);
+                    const newCount = conversationCount + 1;
+                    setConversationCount(newCount);
 
                     // 检查游戏结束条件
                     if (newScore >= 100) {
@@ -226,7 +227,8 @@ export default function Home() {
                     } else if (newScore <= 5 && conversationCount >= 2) {
                       // 只有对话至少2次且原谅值降为5以下才分手
                       endGame("lose");
-                    } else if (conversationCount >= 10) {
+                    } else if (newCount >= 10) {
+                      // 对话次数用完
                       endGame("timeout");
                     }
 
