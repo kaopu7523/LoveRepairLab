@@ -425,10 +425,10 @@ export default function Home() {
 
   // 渲染游戏界面（微信风格）
   const renderPlaying = () => {
-    // 对方头像（根据性别选择）
+    // 对方头像（根据用户性别选择异性头像）
     const partnerAvatar = gender === "male" ? "/avatar-female.jpg" : "/avatar-male.jpg";
-    // 用户头像（固定）
-    const userAvatar = "/avatar-female.jpg";
+    // 用户头像（根据用户性别选择对应头像）
+    const userAvatar = gender === "male" ? "/avatar-male.jpg" : "/avatar-female.jpg";
 
     return (
       <div className="flex flex-col h-full gap-4">
