@@ -20,6 +20,8 @@ import {
   CheckCircle2,
   XCircle,
   RefreshCw,
+  MessageCircle,
+  User,
 } from "lucide-react";
 
 // 类型定义
@@ -84,6 +86,10 @@ export default function Home() {
   // 补救回合
   const [hasBonusRound, setHasBonusRound] = useState(false);
 
+  // 预设回答
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+
   // 引用
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -124,146 +130,159 @@ export default function Home() {
   // 开始游戏
   const startGame = () => {
     setGamePhase("playing");
-    setForgivenessScore(50); // 初始值改为50，有缓冲空间
+    setForgivenessScore(50);
     setConversationCount(0);
     setMessages([]);
     setCurrentAudioUrl("");
+    setSuggestions([]);
   };
 
   // 发送消息
-  const sendMessage = async () => {
+  const sendMessage = async (text?: string) => {
     if (conversationCount >= 10) {
       endGame("timeout");
       return;
     }
 
-    const userMessage = messages.find((m) => m.role === "user" && !m.content);
-    if (!userMessage) {
-      // 添加用户消息
-      const userInput = (
-        document.getElementById("user-input") as HTMLTextAreaElement
-      ).value;
-      if (!userInput.trim()) return;
+    const userInput = text || (document.getElementById("user-input") as HTMLTextAreaElement)?.value;
+    if (!userInput?.trim()) return;
 
-      const newMessages: Message[] = [
-        ...messages,
-        { role: "user" as const, content: userInput },
-      ];
-      setMessages(newMessages);
-      setIsLoading(true);
+    const newMessages: Message[] = [
+      ...messages,
+      { role: "user" as const, content: userInput },
+    ];
+    setMessages(newMessages);
+    setSuggestions([]);
+    setIsLoading(true);
 
-      // 清空输入框
-      (document.getElementById("user-input") as HTMLTextAreaElement).value = "";
+    const inputEl = document.getElementById("user-input") as HTMLTextAreaElement;
+    if (inputEl) inputEl.value = "";
 
-      // 发送到后端
-      const scenario = scenarios.find((s) => s.id === selectedScenario);
-      const reason = customReason || scenario?.reason || "";
+    const scenario = scenarios.find((s) => s.id === selectedScenario);
+    const reason = customReason || scenario?.reason || "";
 
-      try {
-        const response = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            messages: newMessages,
-            personalityId: selectedPersonality,
-            reason,
-            gender,
-            conversationCount: newMessages.filter((m) => m.role === "user")
-              .length,
-            forgivenessScore,
-          }),
-        });
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: newMessages,
+          personalityId: selectedPersonality,
+          reason,
+          gender,
+          conversationCount: newMessages.filter((m) => m.role === "user").length,
+          forgivenessScore,
+        }),
+      });
 
-        const reader = response.body?.getReader();
-        const decoder = new TextDecoder();
-        let assistantMessage = "";
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      let assistantMessage = "";
 
-        if (reader) {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
 
-            const text = decoder.decode(value);
-            const lines = text.split("\n\n");
+          const text = decoder.decode(value);
+          const lines = text.split("\n\n");
 
-            for (const line of lines) {
-              if (line.startsWith("data: ")) {
-                try {
-                  const data = JSON.parse(line.slice(6));
-                  if (data.type === "text") {
-                    assistantMessage += data.content;
-                    setMessages((prev) => {
-                      const updated = [...prev];
-                      const last = updated[updated.length - 1];
-                      if (last.role === "assistant") {
-                        last.content = assistantMessage;
-                      } else {
-                        updated.push({
-                          role: "assistant",
-                          content: assistantMessage,
-                        });
-                      }
-                      return updated;
-                    });
-                  } else if (data.type === "end") {
-                    assistantMessage = data.content;
-                    setCurrentAudioUrl(data.audioUri);
-
-                    // 更新原谅值
-                    const newScore = Math.max(
-                      0,
-                      Math.min(
-                        100,
-                        forgivenessScore + (data.emotionScore || 0)
-                      )
-                    );
-                    setForgivenessScore(newScore);
-                    const newCount = conversationCount + 1;
-                    setConversationCount(newCount);
-
-                    // 检查游戏结束条件
-                    if (newScore >= 100) {
-                      endGame("win");
-                    } else if (newScore <= 5 && conversationCount >= 2) {
-                      // 只有对话至少2次且原谅值降为5以下才分手
-                      endGame("lose");
-                    } else if (newCount >= 10) {
-                      // 对话次数用完
-                      endGame("timeout");
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              try {
+                const data = JSON.parse(line.slice(6));
+                if (data.type === "text") {
+                  assistantMessage += data.content;
+                  setMessages((prev) => {
+                    const updated = [...prev];
+                    const last = updated[updated.length - 1];
+                    if (last.role === "assistant") {
+                      last.content = assistantMessage;
+                    } else {
+                      updated.push({ role: "assistant", content: assistantMessage });
                     }
+                    return updated;
+                  });
+                } else if (data.type === "end") {
+                  assistantMessage = data.content;
+                  setCurrentAudioUrl(data.audioUri);
 
-                    setMessages((prev) => {
-                      const updated = [...prev];
-                      const last = updated[updated.length - 1];
-                      if (last.role === "assistant") {
-                        last.content = data.content;
-                        last.audioUri = data.audioUri;
-                      }
-                      return updated;
-                    });
+                  const newScore = Math.max(0, Math.min(100, forgivenessScore + (data.emotionScore || 0)));
+                  setForgivenessScore(newScore);
+                  const newCount = conversationCount + 1;
+                  setConversationCount(newCount);
+
+                  if (newScore >= 100) {
+                    endGame("win");
+                  } else if (newScore <= 5 && conversationCount >= 2) {
+                    endGame("lose");
+                  } else if (newCount >= 10) {
+                    endGame("timeout");
+                  } else {
+                    getSuggestions([...newMessages, { role: "assistant", content: assistantMessage }]);
                   }
-                } catch (e) {
-                  console.error("Parse error:", e);
+
+                  setMessages((prev) => {
+                    const updated = [...prev];
+                    const last = updated[updated.length - 1];
+                    if (last.role === "assistant") {
+                      last.content = data.content;
+                      last.audioUri = data.audioUri;
+                    }
+                    return updated;
+                  });
                 }
+              } catch (e) {
+                console.error("Parse error:", e);
               }
             }
           }
         }
-      } catch (error) {
-        console.error("Send message error:", error);
-      } finally {
-        setIsLoading(false);
       }
+    } catch (error) {
+      console.error("Send message error:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 获取预设回答
+  const getSuggestions = async (currentMessages?: Message[]) => {
+    const msgs = currentMessages || messages;
+    if (msgs.length === 0) return;
+
+    setIsLoadingSuggestions(true);
+    try {
+      const scenario = scenarios.find((s) => s.id === selectedScenario);
+      const reason = customReason || scenario?.reason || "";
+
+      const response = await fetch("/api/suggestions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: msgs,
+          personalityId: selectedPersonality,
+          reason,
+          gender,
+        }),
+      });
+
+      const data = await response.json();
+      if (data.suggestions && Array.isArray(data.suggestions)) {
+        setSuggestions(data.suggestions);
+      }
+    } catch (error) {
+      console.error("Failed to get suggestions:", error);
+    } finally {
+      setIsLoadingSuggestions(false);
     }
   };
 
   // 结束游戏
   const endGame = (result: GameResult) => {
-    // 根据原谅值决定最终结果
     let finalResult: GameResult = result;
 
     if (result === "timeout" || result === "win" || result === "lose") {
-      // 根据分数划分阶段性状态
       if (forgivenessScore >= 100) {
         finalResult = "win";
       } else if (forgivenessScore >= 81) {
@@ -282,14 +301,12 @@ export default function Home() {
     setGamePhase("ended");
     setGameResult(finalResult);
 
-    // 如果分数超过60分，给予补救回合机会
     if (forgivenessScore >= 60 && forgivenessScore < 100) {
       setHasBonusRound(true);
     } else {
       setHasBonusRound(false);
     }
 
-    // 自动获取复盘分析
     getAnalysis();
   };
 
@@ -317,9 +334,9 @@ export default function Home() {
 
   // 补救回合
   const useBonusRound = () => {
-    setConversationCount(0); // 重置对话次数
-    setHasBonusRound(false); // 消耗补救机会
-    setGamePhase("playing"); // 返回游戏
+    setConversationCount(0);
+    setHasBonusRound(false);
+    setGamePhase("playing");
   };
 
   // 重置游戏
@@ -331,6 +348,7 @@ export default function Home() {
     setCurrentAudioUrl("");
     setAnalysis(null);
     setHasBonusRound(false);
+    setSuggestions([]);
   };
 
   // 分享游戏
@@ -346,22 +364,15 @@ export default function Home() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold mb-2">选择性别</h2>
-        <RadioGroup
-          value={gender}
-          onValueChange={(v) => setGender(v as "male" | "female")}
-        >
+        <RadioGroup value={gender} onValueChange={(v) => setGender(v as "male" | "female")}>
           <div className="flex gap-4">
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="male" id="male" />
-              <Label htmlFor="male" className="cursor-pointer">
-                我是男生
-              </Label>
+              <Label htmlFor="male" className="cursor-pointer">我是男生</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="female" id="female" />
-              <Label htmlFor="female" className="cursor-pointer">
-                我是女生
-              </Label>
+              <Label htmlFor="female" className="cursor-pointer">我是女生</Label>
             </div>
           </div>
         </RadioGroup>
@@ -371,20 +382,10 @@ export default function Home() {
         <h2 className="text-2xl font-bold mb-2">选择伴侣人设</h2>
         <div className="grid grid-cols-2 gap-3">
           {personalities.map((p) => (
-            <Card
-              key={p.id}
-              className={`cursor-pointer transition-colors ${
-                selectedPersonality === p.id
-                  ? "bg-primary/10 border-primary"
-                  : "hover:bg-accent"
-              }`}
-              onClick={() => setSelectedPersonality(p.id)}
-            >
+            <Card key={p.id} className={`cursor-pointer transition-colors ${selectedPersonality === p.id ? "bg-primary/10 border-primary" : "hover:bg-accent"}`} onClick={() => setSelectedPersonality(p.id)}>
               <CardContent className="p-4">
                 <h3 className="font-semibold mb-1">{p.name}</h3>
-                <p className="text-xs text-muted-foreground">
-                  {p.description}
-                </p>
+                <p className="text-xs text-muted-foreground">{p.description}</p>
               </CardContent>
             </Card>
           ))}
@@ -395,15 +396,7 @@ export default function Home() {
         <h2 className="text-2xl font-bold mb-2">选择吵架场景</h2>
         <div className="grid grid-cols-2 gap-3">
           {scenarios.map((s) => (
-            <Card
-              key={s.id}
-              className={`cursor-pointer transition-colors ${
-                selectedScenario === s.id
-                  ? "bg-primary/10 border-primary"
-                  : "hover:bg-accent"
-              }`}
-              onClick={() => setSelectedScenario(s.id)}
-            >
+            <Card key={s.id} className={`cursor-pointer transition-colors ${selectedScenario === s.id ? "bg-primary/10 border-primary" : "hover:bg-accent"}`} onClick={() => setSelectedScenario(s.id)}>
               <CardContent className="p-4">
                 <h3 className="font-semibold mb-1">{s.name}</h3>
                 <p className="text-xs text-muted-foreground">{s.reason}</p>
@@ -415,201 +408,191 @@ export default function Home() {
 
       <div>
         <h2 className="text-2xl font-bold mb-2">自定义吵架原因（可选）</h2>
-        <Input
-          placeholder="例如：没洗碗、看手机不理人..."
-          value={customReason}
-          onChange={(e) => setCustomReason(e.target.value)}
-        />
+        <Input placeholder="例如：没洗碗、看手机不理人..." value={customReason} onChange={(e) => setCustomReason(e.target.value)} />
       </div>
 
-      <Button
-        onClick={startGame}
-        className="w-full"
-        size="lg"
-        disabled={!selectedPersonality || !selectedScenario}
-      >
-        <Play className="mr-2 h-5 w-5" />
-        开始哄哄
+      <Button onClick={startGame} className="w-full" size="lg" disabled={!selectedPersonality || !selectedScenario}>
+        <Play className="mr-2 h-5 w-5" />开始哄哄
       </Button>
     </div>
   );
 
-  // 渲染游戏界面
-  const renderPlaying = () => (
-    <div className="flex flex-col h-full gap-4">
-      {/* 原谅值进度条 */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <Heart className="h-5 w-5 text-red-500" />
-              <span className="font-semibold">原谅值</span>
-            </div>
-            <div className="text-sm text-muted-foreground">
-              对话次数: {conversationCount}/10
-            </div>
-          </div>
-          <Progress value={forgivenessScore} className="h-3" />
-          <div className="flex justify-between mt-1 text-xs text-muted-foreground">
-            <span>分手</span>
-            <span className="font-bold">{forgivenessScore}</span>
-            <span>原谅</span>
-          </div>
-        </CardContent>
-      </Card>
+  // 渲染游戏界面（微信风格）
+  const renderPlaying = () => {
+    // 对方头像（根据性别选择）
+    const partnerAvatar = gender === "male" ? "/avatar-female.jpg" : "/avatar-male.jpg";
+    // 用户头像（固定）
+    const userAvatar = "/avatar-female.jpg";
 
-      {/* 对话区域 */}
-      <Card className="flex-1 overflow-hidden">
-        <CardContent className="p-4 h-full">
-          <ScrollArea className="h-full pr-4" ref={scrollAreaRef}>
-            <div className="space-y-4">
-              {messages.length === 0 && (
-                <div className="text-center text-muted-foreground py-8">
-                  <p>开始对话吧！</p>
-                  <p className="text-sm mt-2">
-                    {scenarios.find((s) => s.id === selectedScenario)?.reason}
-                  </p>
-                </div>
-              )}
-              {messages.map((msg, idx) => (
-                <div
-                  key={idx}
-                  className={`flex ${
-                    msg.role === "user" ? "justify-end" : "justify-start"
-                  }`}
-                >
-                  <div
-                    className={`max-w-[80%] rounded-lg p-3 ${
-                      msg.role === "user"
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-accent"
-                    }`}
+    return (
+      <div className="flex flex-col h-full gap-4">
+        {/* 原谅值进度条 */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <Heart className="h-5 w-5 text-red-500" />
+                <span className="font-semibold">原谅值</span>
+              </div>
+              <div className="text-sm text-muted-foreground">对话次数: {conversationCount}/10</div>
+            </div>
+            <Progress value={forgivenessScore} className="h-3" />
+            <div className="flex justify-between mt-1 text-xs text-muted-foreground">
+              <span>分手</span>
+              <span className="font-bold">{forgivenessScore}</span>
+              <span>原谅</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 对话区域 - 微信风格 */}
+        <Card className="flex-1 overflow-hidden bg-gradient-to-b from-gray-50 to-white">
+          <CardContent className="p-4 h-full">
+            <ScrollArea className="h-full pr-4" ref={scrollAreaRef}>
+              <div className="space-y-4">
+                {messages.length === 0 && (
+                  <div className="text-center text-muted-foreground py-8">
+                    <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                    <p>开始对话吧！</p>
+                    <p className="text-sm mt-2">{scenarios.find((s) => s.id === selectedScenario)?.reason}</p>
+                  </div>
+                )}
+
+                {messages.map((msg, idx) => (
+                  <div key={idx} className={`flex gap-3 ${msg.role === "user" ? "flex-row-reverse" : "flex-row"}`}>
+                    {/* 头像 */}
+                    <div className="flex-shrink-0">
+                      <div className={`w-10 h-10 rounded-full overflow-hidden border-2 ${msg.role === "user" ? "border-primary" : "border-muted"}`}>
+                        <img 
+                          src={msg.role === "user" ? userAvatar : partnerAvatar} 
+                          alt={msg.role === "user" ? "我" : "TA"}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    </div>
+
+                    {/* 消息气泡 */}
+                    <div className={`max-w-[70%] ${msg.role === "user" ? "items-end" : "items-start"} flex flex-col`}>
+                      <div className={`px-4 py-2.5 rounded-2xl ${
+                        msg.role === "user"
+                          ? "bg-green-500 text-white rounded-br-none"
+                          : "bg-white border border-gray-200 text-gray-900 rounded-bl-none shadow-sm"
+                      }`}>
+                        <p className="text-sm leading-relaxed">{msg.content}</p>
+                      </div>
+
+                      {msg.audioUri && (
+                        <button
+                          onClick={() => {
+                            if (audioRef.current) {
+                              audioRef.current.src = msg.audioUri!;
+                              audioRef.current.play();
+                            }
+                          }}
+                          className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          <Volume2 className="h-3 w-3" />
+                          播放语音
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+
+                {isLoading && (
+                  <div className="flex gap-3">
+                    <div className="flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-muted">
+                        <img src={partnerAvatar} alt="TA" className="w-full h-full object-cover" />
+                      </div>
+                    </div>
+                    <div className="bg-white border border-gray-200 rounded-2xl rounded-bl-none px-4 py-3 shadow-sm">
+                      <div className="flex gap-1">
+                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
+                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
+                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
+          </CardContent>
+        </Card>
+
+        {/* 输入区域 */}
+        <Card>
+          <CardContent className="p-4 space-y-3">
+            {/* 预设回答按钮 */}
+            {suggestions.length > 0 && !isLoadingSuggestions && (
+              <div className="flex flex-wrap gap-2">
+                {suggestions.map((suggestion, idx) => (
+                  <Button
+                    key={idx}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => sendMessage(suggestion)}
+                    disabled={isLoading || conversationCount >= 10}
+                    className="text-xs"
                   >
-                    <p className="text-sm">{msg.content}</p>
-                    {msg.audioUri && (
-                      <button
-                        onClick={() => {
-                          if (audioRef.current) {
-                            audioRef.current.src = msg.audioUri!;
-                            audioRef.current.play();
-                          }
-                        }}
-                        className="mt-2 flex items-center gap-1 text-xs opacity-70 hover:opacity-100"
-                      >
-                        <Volume2 className="h-3 w-3" />
-                        播放语音
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {isLoading && (
-                <div className="flex justify-start">
-                  <div className="bg-accent rounded-lg p-3">
-                    <p className="text-sm text-muted-foreground">对方正在输入...</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </ScrollArea>
-        </CardContent>
-      </Card>
+                    {suggestion}
+                  </Button>
+                ))}
+              </div>
+            )}
 
-      {/* 输入区域 */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex gap-2">
-            <Textarea
-              id="user-input"
-              placeholder="输入你的话来哄TA..."
-              className="flex-1 min-h-[60px] resize-none"
-              disabled={isLoading || conversationCount >= 10}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  sendMessage();
-                }
-              }}
-            />
-            <Button
-              onClick={sendMessage}
-              disabled={isLoading || conversationCount >= 10}
-              className="self-end"
-            >
-              发送
-            </Button>
-          </div>
-          {conversationCount >= 10 && (
-            <p className="text-xs text-muted-foreground mt-2">
-              对话次数已用完
-            </p>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
+            {isLoadingSuggestions && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <RefreshCw className="h-3 w-3 animate-spin" />
+                正在生成建议...
+              </div>
+            )}
+
+            {/* 自定义输入 */}
+            <div className="flex gap-2">
+              <Textarea
+                id="user-input"
+                placeholder="输入你的话来哄TA..."
+                className="flex-1 min-h-[60px] resize-none"
+                disabled={isLoading || conversationCount >= 10}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                  }
+                }}
+              />
+              <Button
+                onClick={() => sendMessage()}
+                disabled={isLoading || conversationCount >= 10}
+                className="self-end"
+              >
+                发送
+              </Button>
+            </div>
+
+            {conversationCount >= 10 && (
+              <p className="text-xs text-muted-foreground text-center">
+                对话次数已用完
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
 
   // 渲染结束界面
   const renderEnded = () => {
-    // 阶段性关系状态配置
-    const resultConfig = {
-      win: {
-        title: "恭喜你！",
-        subtitle: "完全和好",
-        emoji: "💕",
-        color: "text-green-500",
-        description: "你的高情商沟通技巧真是棒极了！",
-      },
-      almost_perfect: {
-        title: "差一点就成功",
-        subtitle: "完全和好未完成",
-        emoji: "😊",
-        color: "text-blue-500",
-        description:
-          "你离100分只差一点点，再补一句更走心的话就成功了！",
-      },
-      basically_forgiven: {
-        title: "基本原谅",
-        subtitle: "关系已修复",
-        emoji: "🤗",
-        color: "text-blue-400",
-        description: "对方已经基本原谅你了，继续保持这个状态就好！",
-      },
-      willing_to_continue: {
-        title: "愿意继续相处",
-        subtitle: "情绪缓和",
-        emoji: "😌",
-        color: "text-yellow-500",
-        description: "对方愿意继续相处，但还没真正说到对方心里。",
-      },
-      still_angry: {
-        title: "还在生气",
-        subtitle: "情绪仍重",
-        emoji: "😠",
-        color: "text-orange-500",
-        description: "这次哄人基本失败，对方情绪还很重。",
-      },
-      relationship_crisis: {
-        title: "分手危机",
-        subtitle: "关系破裂",
-        emoji: "💔",
-        color: "text-red-500",
-        description: "对方拒绝继续沟通，这次不太顺利。",
-      },
-      lose: {
-        title: "分手了",
-        subtitle: "原谅值降为0",
-        emoji: "💔",
-        color: "text-red-500",
-        description: "再试一次吧，这次要注意沟通方式哦！",
-      },
-      timeout: {
-        title: "对话结束",
-        subtitle: "次数用完了",
-        emoji: "😐",
-        color: "text-gray-500",
-        description: `原谅值: ${forgivenessScore}，继续努力！`,
-      },
+    const resultConfig: Record<string, any> = {
+      win: { title: "恭喜你！", subtitle: "完全和好", emoji: "💕", color: "text-green-500", description: "你的高情商沟通技巧真是棒极了！" },
+      almost_perfect: { title: "差一点就成功", subtitle: "完全和好未完成", emoji: "😊", color: "text-blue-500", description: "你离100分只差一点点，再补一句更走心的话就成功了！" },
+      basically_forgiven: { title: "基本原谅", subtitle: "关系已修复", emoji: "🤗", color: "text-blue-400", description: "对方已经基本原谅你了，继续保持这个状态就好！" },
+      willing_to_continue: { title: "愿意继续相处", subtitle: "情绪缓和", emoji: "😌", color: "text-yellow-500", description: "对方愿意继续相处，但还没真正说到对方心里。" },
+      still_angry: { title: "还在生气", subtitle: "情绪仍重", emoji: "😠", color: "text-orange-500", description: "这次哄人基本失败，对方情绪还很重。" },
+      relationship_crisis: { title: "分手危机", subtitle: "关系破裂", emoji: "💔", color: "text-red-500", description: "对方拒绝继续沟通，这次不太顺利。" },
+      lose: { title: "分手了", subtitle: "原谅值降为0", emoji: "💔", color: "text-red-500", description: "再试一次吧，这次要注意沟通方式哦！" },
+      timeout: { title: "对话结束", subtitle: "次数用完了", emoji: "😐", color: "text-gray-500", description: `原谅值: ${forgivenessScore}，继续努力！` },
     };
 
     const config = resultConfig[gameResult] || resultConfig.timeout;
@@ -620,9 +603,7 @@ export default function Home() {
         <div className="text-center space-y-4">
           <div className="text-6xl">{config.emoji}</div>
           <div>
-            <h2 className={`text-3xl font-bold mb-2 ${config.color}`}>
-              {config.title}
-            </h2>
+            <h2 className={`text-3xl font-bold mb-2 ${config.color}`}>{config.title}</h2>
             <p className="text-xl text-muted-foreground">{config.subtitle}</p>
           </div>
           <div className="bg-muted rounded-lg p-4">
@@ -658,34 +639,22 @@ export default function Home() {
                 <div className="flex gap-3">
                   <CheckCircle2 className="h-5 w-5 text-green-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-semibold text-green-700 dark:text-green-400">
-                      你做对了什么
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {analysis.doneRight}
-                    </p>
+                    <div className="font-semibold text-green-700 dark:text-green-400">你做对了什么</div>
+                    <p className="text-sm text-muted-foreground">{analysis.doneRight}</p>
                   </div>
                 </div>
                 <div className="flex gap-3">
                   <XCircle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-semibold text-red-700 dark:text-red-400">
-                      你说错了什么
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {analysis.doneWrong}
-                    </p>
+                    <div className="font-semibold text-red-700 dark:text-red-400">你说错了什么</div>
+                    <p className="text-sm text-muted-foreground">{analysis.doneWrong}</p>
                   </div>
                 </div>
                 <div className="flex gap-3">
                   <AlertCircle className="h-5 w-5 text-blue-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-semibold text-blue-700 dark:text-blue-400">
-                      更好的说法
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {analysis.betterWay}
-                    </p>
+                    <div className="font-semibold text-blue-700 dark:text-blue-400">更好的说法</div>
+                    <p className="text-sm text-muted-foreground">{analysis.betterWay}</p>
                   </div>
                 </div>
               </CardContent>
@@ -697,19 +666,16 @@ export default function Home() {
         <div className="flex flex-col gap-3">
           {hasBonusRound && (
             <Button onClick={useBonusRound} className="w-full" size="lg">
-              <Play className="mr-2 h-5 w-5" />
-              使用补救回合（最后1次机会）
+              <Play className="mr-2 h-5 w-5" />使用补救回合（最后1次机会）
             </Button>
           )}
 
           <div className="flex gap-3">
             <Button onClick={resetGame} variant="outline" className="flex-1">
-              <RotateCcw className="mr-2 h-4 w-4" />
-              再玩一次
+              <RotateCcw className="mr-2 h-4 w-4" />再玩一次
             </Button>
             <Button onClick={shareGame} className="flex-1">
-              <Share2 className="mr-2 h-4 w-4" />
-              分享给朋友
+              <Share2 className="mr-2 h-4 w-4" />分享给朋友
             </Button>
           </div>
         </div>
@@ -725,9 +691,7 @@ export default function Home() {
           <h1 className="text-4xl font-bold bg-gradient-to-r from-pink-500 to-purple-500 bg-clip-text text-transparent">
             哄哄模拟器
           </h1>
-          <p className="text-muted-foreground mt-2">
-            在虚拟环境中练习高情商沟通
-          </p>
+          <p className="text-muted-foreground mt-2">在虚拟环境中练习高情商沟通</p>
         </div>
 
         {/* 主内容区 */}
