@@ -367,30 +367,30 @@ export default function Home() {
 
   // 渲染设置界面
   const renderSetup = () => (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
-        <h2 className="text-2xl font-bold mb-2">选择性别</h2>
+        <h2 className="text-lg sm:text-2xl font-bold mb-2">选择性别</h2>
         <RadioGroup value={gender} onValueChange={(v) => setGender(v as "male" | "female")}>
           <div className="flex gap-4">
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="male" id="male" />
-              <Label htmlFor="male" className="cursor-pointer">我是男生</Label>
+              <Label htmlFor="male" className="cursor-pointer text-sm sm:text-base">我是男生</Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="female" id="female" />
-              <Label htmlFor="female" className="cursor-pointer">我是女生</Label>
+              <Label htmlFor="female" className="cursor-pointer text-sm sm:text-base">我是女生</Label>
             </div>
           </div>
         </RadioGroup>
       </div>
 
       <div>
-        <h2 className="text-2xl font-bold mb-2">选择伴侣人设</h2>
-        <div className="grid grid-cols-2 gap-3">
+        <h2 className="text-lg sm:text-2xl font-bold mb-2">选择伴侣人设</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
           {personalities.map((p) => (
             <Card key={p.id} className={`cursor-pointer transition-colors ${selectedPersonality === p.id ? "bg-primary/10 border-primary" : "hover:bg-accent"}`} onClick={() => setSelectedPersonality(p.id)}>
-              <CardContent className="p-4">
-                <h3 className="font-semibold mb-1">{p.name}</h3>
+              <CardContent className="p-3 sm:p-4">
+                <h3 className="font-semibold text-sm sm:text-base mb-1">{p.name}</h3>
                 <p className="text-xs text-muted-foreground">{p.description}</p>
               </CardContent>
             </Card>
@@ -399,12 +399,12 @@ export default function Home() {
       </div>
 
       <div>
-        <h2 className="text-2xl font-bold mb-2">选择吵架场景</h2>
-        <div className="grid grid-cols-2 gap-3">
+        <h2 className="text-lg sm:text-2xl font-bold mb-2">选择吵架场景</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
           {scenarios.map((s) => (
             <Card key={s.id} className={`cursor-pointer transition-colors ${selectedScenario === s.id ? "bg-primary/10 border-primary" : "hover:bg-accent"}`} onClick={() => setSelectedScenario(s.id)}>
-              <CardContent className="p-4">
-                <h3 className="font-semibold mb-1">{s.name}</h3>
+              <CardContent className="p-3 sm:p-4">
+                <h3 className="font-semibold text-sm sm:text-base mb-1">{s.name}</h3>
                 <p className="text-xs text-muted-foreground">{s.reason}</p>
               </CardContent>
             </Card>
@@ -413,12 +413,12 @@ export default function Home() {
       </div>
 
       <div>
-        <h2 className="text-2xl font-bold mb-2">自定义吵架原因（可选）</h2>
-        <Input placeholder="例如：没洗碗、看手机不理人..." value={customReason} onChange={(e) => setCustomReason(e.target.value)} />
+        <h2 className="text-lg sm:text-2xl font-bold mb-2">自定义吵架原因（可选）</h2>
+        <Input placeholder="例如：没洗碗、看手机不理人..." value={customReason} onChange={(e) => setCustomReason(e.target.value)} className="text-sm sm:text-base" />
       </div>
 
       <Button onClick={startGame} className="w-full" size="lg" disabled={!selectedPersonality || !selectedScenario}>
-        <Play className="mr-2 h-5 w-5" />开始哄哄
+        <Play className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />开始哄哄
       </Button>
     </div>
   );
@@ -431,46 +431,46 @@ export default function Home() {
     const userAvatar = gender === "male" ? "/avatar-male.jpg" : "/avatar-female.jpg";
 
     return (
-      <div className="flex flex-col h-full gap-4">
+      <div className="flex flex-col h-full gap-3 sm:gap-4">
         {/* 原谅值进度条 */}
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <Heart className="h-5 w-5 text-red-500" />
-                <span className="font-semibold">原谅值</span>
+                <Heart className="h-4 w-4 sm:h-5 sm:w-5 text-red-500" />
+                <span className="font-semibold text-sm sm:text-base">原谅值</span>
               </div>
-              <div className="text-sm text-muted-foreground">对话次数: {conversationCount}/10</div>
+              <div className="text-xs sm:text-sm text-muted-foreground">对话次数: {conversationCount}/10</div>
             </div>
-            <Progress value={forgivenessScore} className="h-3" />
+            <Progress value={forgivenessScore} className="h-2 sm:h-3" />
             <div className="flex justify-between mt-1 text-xs text-muted-foreground">
-              <span>分手</span>
-              <span className="font-bold">{forgivenessScore}</span>
-              <span>原谅</span>
+              <span className="text-[10px] sm:text-xs">分手</span>
+              <span className="font-bold text-xs sm:text-sm">{forgivenessScore}</span>
+              <span className="text-[10px] sm:text-xs">原谅</span>
             </div>
           </CardContent>
         </Card>
 
         {/* 对话区域 - 微信风格 */}
         <Card className="flex-1 overflow-hidden bg-gradient-to-b from-gray-50 to-white">
-          <CardContent className="p-4 h-full">
-            <ScrollArea className="h-full pr-4" ref={scrollAreaRef}>
-              <div className="space-y-4">
+          <CardContent className="p-2 sm:p-4 h-full">
+            <ScrollArea className="h-full pr-2 sm:pr-4" ref={scrollAreaRef}>
+              <div className="space-y-3 sm:space-y-4">
                 {messages.length === 0 && (
-                  <div className="text-center text-muted-foreground py-8">
-                    <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                    <p>开始对话吧！</p>
-                    <p className="text-sm mt-2">{scenarios.find((s) => s.id === selectedScenario)?.reason}</p>
+                  <div className="text-center text-muted-foreground py-6 sm:py-8">
+                    <MessageCircle className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-2 sm:mb-3 opacity-50" />
+                    <p className="text-sm sm:text-base">开始对话吧！</p>
+                    <p className="text-xs sm:text-sm mt-2">{scenarios.find((s) => s.id === selectedScenario)?.reason}</p>
                   </div>
                 )}
 
                 {messages.map((msg, idx) => (
-                  <div key={idx} className={`flex gap-3 ${msg.role === "user" ? "flex-row-reverse" : "flex-row"}`}>
+                  <div key={idx} className={`flex gap-2 sm:gap-3 ${msg.role === "user" ? "flex-row-reverse" : "flex-row"}`}>
                     {/* 头像 */}
                     <div className="flex-shrink-0">
-                      <div className={`w-10 h-10 rounded-full overflow-hidden border-2 ${msg.role === "user" ? "border-primary" : "border-muted"}`}>
-                        <img 
-                          src={msg.role === "user" ? userAvatar : partnerAvatar} 
+                      <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 ${msg.role === "user" ? "border-primary" : "border-muted"}`}>
+                        <img
+                          src={msg.role === "user" ? userAvatar : partnerAvatar}
                           alt={msg.role === "user" ? "我" : "TA"}
                           className="w-full h-full object-cover"
                         />
@@ -478,13 +478,13 @@ export default function Home() {
                     </div>
 
                     {/* 消息气泡 */}
-                    <div className={`max-w-[70%] ${msg.role === "user" ? "items-end" : "items-start"} flex flex-col`}>
-                      <div className={`px-4 py-2.5 rounded-2xl ${
+                    <div className={`max-w-[70%] sm:max-w-[70%] ${msg.role === "user" ? "items-end" : "items-start"} flex flex-col`}>
+                      <div className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl ${
                         msg.role === "user"
                           ? "bg-green-500 text-white rounded-br-none"
                           : "bg-white border border-gray-200 text-gray-900 rounded-bl-none shadow-sm"
                       }`}>
-                        <p className="text-sm leading-relaxed">{msg.content}</p>
+                        <p className="text-xs sm:text-sm leading-relaxed">{msg.content}</p>
                       </div>
 
                       {msg.audioUri && (
@@ -498,7 +498,7 @@ export default function Home() {
                           className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
                         >
                           <Volume2 className="h-3 w-3" />
-                          播放语音
+                          <span className="text-xs">播放语音</span>
                         </button>
                       )}
                     </div>
@@ -506,17 +506,17 @@ export default function Home() {
                 ))}
 
                 {isLoading && (
-                  <div className="flex gap-3">
+                  <div className="flex gap-2 sm:gap-3">
                     <div className="flex-shrink-0">
-                      <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-muted">
+                      <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 border-muted">
                         <img src={partnerAvatar} alt="TA" className="w-full h-full object-cover" />
                       </div>
                     </div>
-                    <div className="bg-white border border-gray-200 rounded-2xl rounded-bl-none px-4 py-3 shadow-sm">
+                    <div className="bg-white border border-gray-200 rounded-2xl rounded-bl-none px-3 py-2 sm:px-4 sm:py-3 shadow-sm">
                       <div className="flex gap-1">
-                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+                        <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
+                        <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
+                        <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
                       </div>
                     </div>
                   </div>
@@ -528,10 +528,10 @@ export default function Home() {
 
         {/* 输入区域 */}
         <Card>
-          <CardContent className="p-4 space-y-3">
+          <CardContent className="p-2 sm:p-4 space-y-2 sm:space-y-3">
             {/* 预设回答按钮 */}
             {suggestions.length > 0 && !isLoadingSuggestions && (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {suggestions.map((suggestion, idx) => (
                   <Button
                     key={idx}
@@ -539,7 +539,7 @@ export default function Home() {
                     size="sm"
                     onClick={() => sendMessage(suggestion)}
                     disabled={isLoading || conversationCount >= 10}
-                    className="text-xs"
+                    className="text-[10px] sm:text-xs px-2 py-1 h-auto leading-tight"
                   >
                     {suggestion}
                   </Button>
@@ -550,7 +550,7 @@ export default function Home() {
             {isLoadingSuggestions && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <RefreshCw className="h-3 w-3 animate-spin" />
-                正在生成建议...
+                <span className="text-xs">正在生成建议...</span>
               </div>
             )}
 
@@ -559,7 +559,7 @@ export default function Home() {
               <Textarea
                 id="user-input"
                 placeholder="输入你的话来哄TA..."
-                className="flex-1 min-h-[60px] resize-none"
+                className="flex-1 min-h-[50px] sm:min-h-[60px] resize-none text-sm sm:text-base"
                 disabled={isLoading || conversationCount >= 10}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
@@ -572,6 +572,7 @@ export default function Home() {
                 onClick={() => sendMessage()}
                 disabled={isLoading || conversationCount >= 10}
                 className="self-end"
+                size="sm"
               >
                 发送
               </Button>
@@ -604,63 +605,63 @@ export default function Home() {
     const config = resultConfig[gameResult] || resultConfig.timeout;
 
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         {/* 结果展示 */}
-        <div className="text-center space-y-4">
-          <div className="text-6xl">{config.emoji}</div>
+        <div className="text-center space-y-3 sm:space-y-4">
+          <div className="text-4xl sm:text-6xl">{config.emoji}</div>
           <div>
-            <h2 className={`text-3xl font-bold mb-2 ${config.color}`}>{config.title}</h2>
-            <p className="text-xl text-muted-foreground">{config.subtitle}</p>
+            <h2 className={`text-xl sm:text-3xl font-bold mb-2 ${config.color}`}>{config.title}</h2>
+            <p className="text-base sm:text-xl text-muted-foreground">{config.subtitle}</p>
           </div>
-          <div className="bg-muted rounded-lg p-4">
-            <div className="text-sm text-muted-foreground mb-2">最终原谅值</div>
-            <div className="flex items-center justify-center gap-4">
-              <Progress value={forgivenessScore} className="flex-1 max-w-xs" />
-              <span className="text-2xl font-bold">{forgivenessScore}</span>
+          <div className="bg-muted rounded-lg p-3 sm:p-4">
+            <div className="text-xs sm:text-sm text-muted-foreground mb-2">最终原谅值</div>
+            <div className="flex items-center justify-center gap-2 sm:gap-4">
+              <Progress value={forgivenessScore} className="flex-1 max-w-[200px] sm:max-w-xs" />
+              <span className="text-xl sm:text-2xl font-bold">{forgivenessScore}</span>
             </div>
           </div>
-          <p className="text-muted-foreground">{config.description}</p>
+          <p className="text-sm sm:text-base text-muted-foreground">{config.description}</p>
         </div>
 
         {/* 复盘卡片 */}
         {isAnalyzing ? (
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6">
               <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                <RefreshCw className="h-5 w-5 animate-spin" />
-                <span>正在分析对话...</span>
+                <RefreshCw className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" />
+                <span className="text-sm sm:text-base">正在分析对话...</span>
               </div>
             </CardContent>
           </Card>
         ) : (
           analysis && (
             <Card className="border-l-4 border-l-primary">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Lightbulb className="h-5 w-5 text-yellow-500" />
+              <CardHeader className="pb-3 sm:pb-6">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                  <Lightbulb className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-500" />
                   本局复盘
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex gap-3">
-                  <CheckCircle2 className="h-5 w-5 text-green-500 flex-shrink-0 mt-0.5" />
+              <CardContent className="space-y-3 sm:space-y-4">
+                <div className="flex gap-2 sm:gap-3">
+                  <CheckCircle2 className="h-4 w-4 sm:h-5 sm:w-5 text-green-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-semibold text-green-700 dark:text-green-400">你做对了什么</div>
-                    <p className="text-sm text-muted-foreground">{analysis.doneRight}</p>
+                    <div className="font-semibold text-green-700 dark:text-green-400 text-sm sm:text-base">你做对了什么</div>
+                    <p className="text-xs sm:text-sm text-muted-foreground">{analysis.doneRight}</p>
                   </div>
                 </div>
-                <div className="flex gap-3">
-                  <XCircle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
+                <div className="flex gap-2 sm:gap-3">
+                  <XCircle className="h-4 w-4 sm:h-5 sm:w-5 text-red-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-semibold text-red-700 dark:text-red-400">你说错了什么</div>
-                    <p className="text-sm text-muted-foreground">{analysis.doneWrong}</p>
+                    <div className="font-semibold text-red-700 dark:text-red-400 text-sm sm:text-base">你说错了什么</div>
+                    <p className="text-xs sm:text-sm text-muted-foreground">{analysis.doneWrong}</p>
                   </div>
                 </div>
-                <div className="flex gap-3">
-                  <AlertCircle className="h-5 w-5 text-blue-500 flex-shrink-0 mt-0.5" />
+                <div className="flex gap-2 sm:gap-3">
+                  <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5 text-blue-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-semibold text-blue-700 dark:text-blue-400">更好的说法</div>
-                    <p className="text-sm text-muted-foreground">{analysis.betterWay}</p>
+                    <div className="font-semibold text-blue-700 dark:text-blue-400 text-sm sm:text-base">更好的说法</div>
+                    <p className="text-xs sm:text-sm text-muted-foreground">{analysis.betterWay}</p>
                   </div>
                 </div>
               </CardContent>
@@ -669,19 +670,19 @@ export default function Home() {
         )}
 
         {/* 操作按钮 */}
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2 sm:gap-3">
           {hasBonusRound && (
             <Button onClick={useBonusRound} className="w-full" size="lg">
-              <Play className="mr-2 h-5 w-5" />使用补救回合（最后1次机会）
+              <Play className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />使用补救回合（最后1次机会）
             </Button>
           )}
 
-          <div className="flex gap-3">
-            <Button onClick={resetGame} variant="outline" className="flex-1">
-              <RotateCcw className="mr-2 h-4 w-4" />再玩一次
+          <div className="flex gap-2 sm:gap-3">
+            <Button onClick={resetGame} variant="outline" className="flex-1 text-sm sm:text-base">
+              <RotateCcw className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />再玩一次
             </Button>
-            <Button onClick={shareGame} className="flex-1">
-              <Share2 className="mr-2 h-4 w-4" />分享给朋友
+            <Button onClick={shareGame} className="flex-1 text-sm sm:text-base">
+              <Share2 className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />分享给朋友
             </Button>
           </div>
         </div>
@@ -690,26 +691,26 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50 dark:from-gray-900 dark:via-purple-900/20 dark:to-blue-900/20 p-4">
-      <div className="max-w-2xl mx-auto">
+    <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50 dark:from-gray-900 dark:via-purple-900/20 dark:to-blue-900/20 p-2 sm:p-4">
+      <div className="max-w-2xl mx-auto w-full">
         {/* 头部 */}
-        <div className="text-center mb-6">
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-pink-500 to-purple-500 bg-clip-text text-transparent">
+        <div className="text-center mb-4 sm:mb-6">
+          <h1 className="text-2xl sm:text-4xl font-bold bg-gradient-to-r from-pink-500 to-purple-500 bg-clip-text text-transparent">
             哄哄模拟器
           </h1>
-          <p className="text-muted-foreground mt-2">在虚拟环境中练习高情商沟通</p>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1 sm:mt-2">在虚拟环境中练习高情商沟通</p>
         </div>
 
         {/* 主内容区 */}
-        <Card className="min-h-[600px]">
-          <CardHeader>
-            <CardTitle>
+        <Card className="min-h-[500px] sm:min-h-[600px]">
+          <CardHeader className="pb-3 sm:pb-6">
+            <CardTitle className="text-lg sm:text-xl">
               {gamePhase === "setup" && "游戏设置"}
               {gamePhase === "playing" && "正在对话"}
               {gamePhase === "ended" && "游戏结束"}
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-3 sm:p-6">
             {gamePhase === "setup" && renderSetup()}
             {gamePhase === "playing" && renderPlaying()}
             {gamePhase === "ended" && renderEnded()}
