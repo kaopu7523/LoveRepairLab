@@ -141,14 +141,30 @@ export async function POST(request: NextRequest) {
           }
 
           // 分析情绪变化 - 优化关键词和权重
-          const positiveKeywords = [
-            "原谅", "算了", "没事", "接受", "开心", "高兴", "好啦", "好吧",
-            "好吧", "没关系", "不生气", "谢谢你", "爱", "感动", "理解"
+          // 核心原谅词（高权重，直接代表原谅）
+          const forgivenessKeywords = [
+            "原谅", "原谅你", "原谅我了", "原谅你了",
+            "接受", "接受你", "接受道歉", "不怪你了"
           ];
+
+          // 正面情绪词（中权重，表示情绪好转）
+          const positiveKeywords = [
+            "算了", "没事", "开心", "高兴", "好啦", "好吧",
+            "没关系", "不生气", "谢谢你", "爱", "感动", "理解",
+            "相信", "支持", "好的", "嗯", "哈哈", "嘻嘻"
+          ];
+
+          // 负面情绪词（低权重，表示还在生气）
           const negativeKeywords = [
             "生气", "不想", "不管", "哼", "难过", "伤心", "失望", "不可理喻",
-            "不想理", "滚", "烦", "讨厌", "走开"
+            "不想理", "滚", "烦", "讨厌", "走开", "闭嘴"
           ];
+
+          // 计算核心原谅词权重（每个+10分）
+          let forgivenessCount = 0;
+          forgivenessKeywords.forEach((keyword) => {
+            if (fullResponse.includes(keyword)) forgivenessCount++;
+          });
 
           let positiveCount = 0;
           let negativeCount = 0;
@@ -160,9 +176,17 @@ export async function POST(request: NextRequest) {
             if (fullResponse.includes(keyword)) negativeCount++;
           });
 
-          // 计算情绪评分 - 降低惩罚力度，正面奖励更多
-          // 基础分：每句话至少+2分（正常道歉也有效果）
-          emotionScore = 2 + (positiveCount * 5) - (negativeCount * 3);
+          // 计算情绪评分
+          // 基础分：每句话+3分
+          // 原谅词：每个+15分（权重最高）
+          // 正面词：每个+5分
+          // 负面词：每个-3分
+          emotionScore = 3 + (forgivenessCount * 15) + (positiveCount * 5) - (negativeCount * 3);
+
+          // 特殊规则：如果包含"原谅"相关词，额外加分确保至少达到20分
+          if (forgivenessCount > 0 && emotionScore < 20) {
+            emotionScore = 20; // 原谅了至少+20分
+          }
 
           // 生成语音
           let audioUri = "";
