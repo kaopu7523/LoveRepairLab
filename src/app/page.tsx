@@ -9,11 +9,30 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Heart, Volume2, Share2, RotateCcw, Play } from "lucide-react";
+import {
+  Heart,
+  Volume2,
+  Share2,
+  RotateCcw,
+  Play,
+  Lightbulb,
+  AlertCircle,
+  CheckCircle2,
+  XCircle,
+  RefreshCw,
+} from "lucide-react";
 
 // 类型定义
 type GamePhase = "setup" | "playing" | "ended";
-type GameResult = "win" | "lose" | "timeout";
+type GameResult =
+  | "win"
+  | "lose"
+  | "timeout"
+  | "relationship_crisis"
+  | "still_angry"
+  | "willing_to_continue"
+  | "basically_forgiven"
+  | "almost_perfect";
 
 interface Message {
   role: "user" | "assistant";
@@ -53,6 +72,17 @@ export default function Home() {
   const [conversationCount, setConversationCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(false);
   const [currentAudioUrl, setCurrentAudioUrl] = useState<string>("");
+
+  // 复盘分析
+  const [analysis, setAnalysis] = useState<{
+    doneRight: string;
+    doneWrong: string;
+    betterWay: string;
+  } | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  // 补救回合
+  const [hasBonusRound, setHasBonusRound] = useState(false);
 
   // 引用
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -227,8 +257,67 @@ export default function Home() {
 
   // 结束游戏
   const endGame = (result: GameResult) => {
+    // 根据原谅值决定最终结果
+    let finalResult: GameResult = result;
+
+    if (result === "timeout" || result === "win" || result === "lose") {
+      // 根据分数划分阶段性状态
+      if (forgivenessScore >= 100) {
+        finalResult = "win";
+      } else if (forgivenessScore >= 81) {
+        finalResult = "almost_perfect";
+      } else if (forgivenessScore >= 61) {
+        finalResult = "basically_forgiven";
+      } else if (forgivenessScore >= 41) {
+        finalResult = "willing_to_continue";
+      } else if (forgivenessScore >= 21) {
+        finalResult = "still_angry";
+      } else {
+        finalResult = "relationship_crisis";
+      }
+    }
+
     setGamePhase("ended");
-    setGameResult(result);
+    setGameResult(finalResult);
+
+    // 如果分数超过60分，给予补救回合机会
+    if (forgivenessScore >= 60 && forgivenessScore < 100) {
+      setHasBonusRound(true);
+    } else {
+      setHasBonusRound(false);
+    }
+
+    // 自动获取复盘分析
+    getAnalysis();
+  };
+
+  // 获取复盘分析
+  const getAnalysis = async () => {
+    setIsAnalyzing(true);
+    try {
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages,
+          forgivenessScore,
+          personalityId: selectedPersonality,
+        }),
+      });
+      const data = await response.json();
+      setAnalysis(data);
+    } catch (error) {
+      console.error("Failed to get analysis:", error);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  // 补救回合
+  const useBonusRound = () => {
+    setConversationCount(0); // 重置对话次数
+    setHasBonusRound(false); // 消耗补救机会
+    setGamePhase("playing"); // 返回游戏
   };
 
   // 重置游戏
@@ -238,6 +327,8 @@ export default function Home() {
     setConversationCount(0);
     setMessages([]);
     setCurrentAudioUrl("");
+    setAnalysis(null);
+    setHasBonusRound(false);
   };
 
   // 分享游戏
@@ -458,47 +549,167 @@ export default function Home() {
 
   // 渲染结束界面
   const renderEnded = () => {
+    // 阶段性关系状态配置
     const resultConfig = {
       win: {
         title: "恭喜你！",
-        subtitle: "成功哄好了！",
+        subtitle: "完全和好",
         emoji: "💕",
+        color: "text-green-500",
         description: "你的高情商沟通技巧真是棒极了！",
+      },
+      almost_perfect: {
+        title: "差一点就成功",
+        subtitle: "完全和好未完成",
+        emoji: "😊",
+        color: "text-blue-500",
+        description:
+          "你离100分只差一点点，再补一句更走心的话就成功了！",
+      },
+      basically_forgiven: {
+        title: "基本原谅",
+        subtitle: "关系已修复",
+        emoji: "🤗",
+        color: "text-blue-400",
+        description: "对方已经基本原谅你了，继续保持这个状态就好！",
+      },
+      willing_to_continue: {
+        title: "愿意继续相处",
+        subtitle: "情绪缓和",
+        emoji: "😌",
+        color: "text-yellow-500",
+        description: "对方愿意继续相处，但还没真正说到对方心里。",
+      },
+      still_angry: {
+        title: "还在生气",
+        subtitle: "情绪仍重",
+        emoji: "😠",
+        color: "text-orange-500",
+        description: "这次哄人基本失败，对方情绪还很重。",
+      },
+      relationship_crisis: {
+        title: "分手危机",
+        subtitle: "关系破裂",
+        emoji: "💔",
+        color: "text-red-500",
+        description: "对方拒绝继续沟通，这次不太顺利。",
       },
       lose: {
         title: "分手了",
         subtitle: "原谅值降为0",
         emoji: "💔",
+        color: "text-red-500",
         description: "再试一次吧，这次要注意沟通方式哦！",
       },
       timeout: {
         title: "对话结束",
         subtitle: "次数用完了",
         emoji: "😐",
+        color: "text-gray-500",
         description: `原谅值: ${forgivenessScore}，继续努力！`,
       },
     };
 
-    const config = resultConfig[gameResult];
+    const config = resultConfig[gameResult] || resultConfig.timeout;
 
     return (
-      <div className="text-center space-y-6">
-        <div className="text-6xl">{config.emoji}</div>
-        <div>
-          <h2 className="text-3xl font-bold mb-2">{config.title}</h2>
-          <p className="text-xl text-muted-foreground">{config.subtitle}</p>
+      <div className="space-y-6">
+        {/* 结果展示 */}
+        <div className="text-center space-y-4">
+          <div className="text-6xl">{config.emoji}</div>
+          <div>
+            <h2 className={`text-3xl font-bold mb-2 ${config.color}`}>
+              {config.title}
+            </h2>
+            <p className="text-xl text-muted-foreground">{config.subtitle}</p>
+          </div>
+          <div className="bg-muted rounded-lg p-4">
+            <div className="text-sm text-muted-foreground mb-2">最终原谅值</div>
+            <div className="flex items-center justify-center gap-4">
+              <Progress value={forgivenessScore} className="flex-1 max-w-xs" />
+              <span className="text-2xl font-bold">{forgivenessScore}</span>
+            </div>
+          </div>
+          <p className="text-muted-foreground">{config.description}</p>
         </div>
-        <p className="text-muted-foreground">{config.description}</p>
 
-        <div className="flex justify-center gap-4">
-          <Button onClick={resetGame} variant="outline">
-            <RotateCcw className="mr-2 h-4 w-4" />
-            再玩一次
-          </Button>
-          <Button onClick={shareGame}>
-            <Share2 className="mr-2 h-4 w-4" />
-            分享给朋友
-          </Button>
+        {/* 复盘卡片 */}
+        {isAnalyzing ? (
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                <RefreshCw className="h-5 w-5 animate-spin" />
+                <span>正在分析对话...</span>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          analysis && (
+            <Card className="border-l-4 border-l-primary">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Lightbulb className="h-5 w-5 text-yellow-500" />
+                  本局复盘
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex gap-3">
+                  <CheckCircle2 className="h-5 w-5 text-green-500 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold text-green-700 dark:text-green-400">
+                      你做对了什么
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {analysis.doneRight}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <XCircle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold text-red-700 dark:text-red-400">
+                      你说错了什么
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {analysis.doneWrong}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <AlertCircle className="h-5 w-5 text-blue-500 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold text-blue-700 dark:text-blue-400">
+                      更好的说法
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {analysis.betterWay}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )
+        )}
+
+        {/* 操作按钮 */}
+        <div className="flex flex-col gap-3">
+          {hasBonusRound && (
+            <Button onClick={useBonusRound} className="w-full" size="lg">
+              <Play className="mr-2 h-5 w-5" />
+              使用补救回合（最后1次机会）
+            </Button>
+          )}
+
+          <div className="flex gap-3">
+            <Button onClick={resetGame} variant="outline" className="flex-1">
+              <RotateCcw className="mr-2 h-4 w-4" />
+              再玩一次
+            </Button>
+            <Button onClick={shareGame} className="flex-1">
+              <Share2 className="mr-2 h-4 w-4" />
+              分享给朋友
+            </Button>
+          </div>
         </div>
       </div>
     );
