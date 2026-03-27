@@ -162,7 +162,7 @@ body {
 }
 
 /* 针对小屏幕设备的特殊优化 */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   body {
     font-size: 14px;
     -webkit-font-smoothing: antialiased;
