@@ -282,7 +282,13 @@ export default function Home() {
   const endGame = (result: GameResult) => {
     let finalResult: GameResult = result;
 
-    if (result === "timeout" || result === "win" || result === "lose") {
+    // 优先检查：如果对方明确说了"原谅"，直接判定为完全和好
+    const lastAssistantMessage = messages.filter((m) => m.role === "assistant").pop();
+    const forgivenessKeywords = ["原谅", "原谅你", "原谅我了", "原谅你了", "接受", "接受你", "接受道歉", "不怪你了"];
+    
+    if (lastAssistantMessage && forgivenessKeywords.some((keyword) => lastAssistantMessage.content.includes(keyword))) {
+      finalResult = "win";
+    } else if (result === "timeout" || result === "win" || result === "lose") {
       if (forgivenessScore >= 100) {
         finalResult = "win";
       } else if (forgivenessScore >= 81) {
