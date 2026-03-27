@@ -135,3 +135,43 @@
 body {
   @apply font-sans;
 }
+
+/* 移动端优化 */
+@layer utilities {
+  /* 确保移动端触摸目标足够大（至少44x44px） */
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* 防止移动端双击缩放 */
+  .no-tap-highlight {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* 移动端安全区域适配（刘海屏） */
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* 针对小屏幕设备的特殊优化 */
+@media (max-width: 640px) {
+  body {
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* 确保输入框在移动端不会放大 */
+  input,
+  textarea {
+    font-size: 16px;
+  }
+}
