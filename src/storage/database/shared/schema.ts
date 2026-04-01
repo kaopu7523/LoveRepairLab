@@ -24,3 +24,16 @@ export const blogPosts = pgTable(
 		index("blog_posts_created_at_idx").on(table.createdAt),
 	]
 );
+
+export const users = pgTable(
+	"users",
+	{
+		id: serial().primaryKey(),
+		username: varchar("username", { length: 50 }).notNull().unique(),
+		password: varchar("password", { length: 255 }).notNull(),
+		createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	},
+	(table) => [
+		index("users_username_idx").on(table.username),
+	]
+);
