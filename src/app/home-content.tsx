@@ -60,22 +60,16 @@ interface Scenario {
   gender: string;
 }
 
-interface HomeContentProps {
-  initialUsername?: string;
-  initialIsLoggedIn?: boolean;
-}
-
-export default function HomeContent({ initialUsername, initialIsLoggedIn }: HomeContentProps) {
+export default function HomeContent() {
   const router = useRouter();
 
   // 游戏状态
   const [gamePhase, setGamePhase] = useState<GamePhase>("setup");
   const [gameResult, setGameResult] = useState<GameResult>("timeout");
 
-  // 用户状态 - 优先使用初始值（服务端传入），然后在客户端更新
-  const [username, setUsername] = useState<string>(initialUsername || "");
-  const [isLoggedIn, setIsLoggedIn] = useState(initialIsLoggedIn || false);
-  const [isLoaded, setIsLoaded] = useState(false);
+  // 用户状态
+  const [username, setUsername] = useState<string>("");
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   // 用户设置
   const [gender, setGender] = useState<"male" | "female">("male");
@@ -129,35 +123,41 @@ export default function HomeContent({ initialUsername, initialIsLoggedIn }: Home
       .catch(console.error);
   }, []);
 
-  // 读取用户登录状态（从客户端 cookies）
+  // 读取用户登录状态（通过 API 接口）
   useEffect(() => {
     // 只在客户端执行
     if (typeof window === 'undefined') return;
     
-    const getUsernameCookie = () => {
-      const cookies = document.cookie.split(';').reduce((acc: Record<string, string>, cookie) => {
-        const parts = cookie.trim().split('=');
-        if (parts.length >= 2) {
-          const key = parts[0];
-          const value = parts.slice(1).join('='); // 处理值中包含等号的情况
-          if (key) {
-            acc[key] = decodeURIComponent(value);
+    let mounted = true;
+
+    const fetchUserInfo = async () => {
+      try {
+        const response = await fetch('/api/me');
+        const data = await response.json();
+
+        if (mounted) {
+          if (data.success && data.isLoggedIn && data.user) {
+            setUsername(data.user.username);
+            setIsLoggedIn(true);
+          } else {
+            setUsername('');
+            setIsLoggedIn(false);
           }
         }
-        return acc;
-      }, {});
-      return cookies.username || "";
+      } catch (error) {
+        console.error('获取用户信息失败:', error);
+        if (mounted) {
+          setUsername('');
+          setIsLoggedIn(false);
+        }
+      }
     };
-    
-    // 延迟执行，确保 cookie 已经加载
-    const timer = setTimeout(() => {
-      const cookieUsername = getUsernameCookie();
-      setUsername(cookieUsername);
-      setIsLoggedIn(!!cookieUsername);
-      setIsLoaded(true);
-    }, 100);
-    
-    return () => clearTimeout(timer);
+
+    fetchUserInfo();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   // 退出登录
