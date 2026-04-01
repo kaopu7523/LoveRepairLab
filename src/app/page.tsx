@@ -123,9 +123,30 @@ export default function Home() {
 
   // 自动播放音频
   useEffect(() => {
-    if (currentAudioUrl && audioRef.current) {
-      audioRef.current.src = currentAudioUrl;
-      audioRef.current.play().catch(console.error);
+    const audio = audioRef.current;
+
+    if (currentAudioUrl && audio) {
+      // 停止当前播放的音频（如果有的话）
+      if (!audio.paused) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+
+      // 设置新的音频源并播放
+      audio.src = currentAudioUrl;
+      audio.play().catch((error) => {
+        // 忽略AbortError，这是正常的（用户离开页面或快速切换）
+        if (error.name !== 'AbortError') {
+          console.error('播放音频失败:', error);
+        }
+      });
+
+      // 清理函数：组件卸载时停止播放
+      return () => {
+        if (audio && !audio.paused) {
+          audio.pause();
+        }
+      };
     }
   }, [currentAudioUrl]);
 
@@ -493,8 +514,17 @@ export default function Home() {
                         <button
                           onClick={() => {
                             if (audioRef.current) {
+                              // 停止当前播放的音频
+                              if (!audioRef.current.paused) {
+                                audioRef.current.pause();
+                                audioRef.current.currentTime = 0;
+                              }
                               audioRef.current.src = msg.audioUri!;
-                              audioRef.current.play();
+                              audioRef.current.play().catch((error) => {
+                                if (error.name !== 'AbortError') {
+                                  console.error('播放音频失败:', error);
+                                }
+                              });
                             }
                           }}
                           className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
