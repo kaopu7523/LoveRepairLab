@@ -26,6 +26,7 @@ import {
   User,
   BookOpen,
   LogOut,
+  Trophy,
 } from "lucide-react";
 
 // 类型定义
@@ -767,46 +768,93 @@ export default function HomeContent({ initialUsername, initialIsLoggedIn }: Home
   return (
     <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50 dark:from-gray-900 dark:via-purple-900/20 dark:to-blue-900/20 p-2 md:p-4">
       <div className="max-w-2xl mx-auto w-full">
-        {/* 头部 */}
-        <div className="text-center mb-4 md:mb-6">
-          <h1 className="text-2xl md:text-4xl font-bold bg-gradient-to-r from-pink-500 to-purple-500 bg-clip-text text-transparent">
-            哄哄模拟器
-          </h1>
-          <p className="text-xs md:text-sm text-muted-foreground mt-1 md:mt-2">在虚拟环境中练习高情商沟通</p>
-          <div className="mt-3 flex flex-wrap gap-2 justify-center">
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/blog" className="flex items-center gap-2">
-                <BookOpen className="h-4 w-4" />
-                恋爱攻略
-              </Link>
-            </Button>
-            {isLoggedIn ? (
+        {/* 顶部导航栏 */}
+        <Card className="mb-4 md:mb-6 bg-white/80 backdrop-blur-sm border-primary/20">
+          <CardContent className="p-3 md:p-4">
+            <div className="flex items-center justify-between">
+              {/* 左侧：标题 */}
+              <div className="flex items-center gap-2 md:gap-3">
+                <Heart className="h-5 w-5 md:h-6 md:w-6 text-pink-500" />
+                <div>
+                  <h1 className="text-lg md:text-xl font-bold bg-gradient-to-r from-pink-500 to-purple-500 bg-clip-text text-transparent">
+                    哄哄模拟器
+                  </h1>
+                  <p className="text-[10px] md:text-xs text-muted-foreground hidden sm:block">练习高情商沟通</p>
+                </div>
+              </div>
+
+              {/* 右侧：导航按钮 */}
               <div className="flex items-center gap-2">
-                <span className="text-xs md:text-sm text-muted-foreground">
-                  你好，{username}
-                </span>
-                <Button variant="ghost" size="sm" onClick={handleLogout} className="flex items-center gap-2">
-                  <LogOut className="h-4 w-4" />
-                  退出
-                </Button>
-              </div>
-            ) : (
-              <div className="flex gap-2">
-                <Button variant="ghost" size="sm" asChild>
-                  <Link href="/login" className="flex items-center gap-2">
-                    <User className="h-4 w-4" />
-                    登录
+                {/* 功能入口 */}
+                <Button variant="ghost" size="sm" asChild className="hidden sm:flex">
+                  <Link href="/blog" className="flex items-center gap-2">
+                    <BookOpen className="h-4 w-4" />
+                    <span className="text-xs md:text-sm">恋爱攻略</span>
                   </Link>
                 </Button>
-                <Button variant="outline" size="sm" asChild>
-                  <Link href="/register" className="flex items-center gap-2">
-                    注册
+                
+                <Button variant="ghost" size="sm" asChild className="hidden sm:flex">
+                  <Link href="/leaderboard" className="flex items-center gap-2">
+                    <Trophy className="h-4 w-4 text-yellow-500" />
+                    <span className="text-xs md:text-sm">排行榜</span>
                   </Link>
                 </Button>
+
+                {/* 移动端菜单 */}
+                <div className="flex gap-1 sm:hidden">
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link href="/blog">
+                      <BookOpen className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link href="/leaderboard">
+                      <Trophy className="h-4 w-4 text-yellow-500" />
+                    </Link>
+                  </Button>
+                </div>
+
+                {/* 分隔线 */}
+                <div className="w-px h-6 bg-border mx-1" />
+
+                {/* 登录状态 */}
+                {isLoggedIn ? (
+                  <div className="flex items-center gap-2">
+                    <div className="hidden sm:flex items-center gap-2 px-2 py-1 bg-primary/10 rounded-md">
+                      <User className="h-3 w-3 text-primary" />
+                      <span className="text-xs font-medium text-primary">
+                        {username}
+                      </span>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleLogout}
+                      className="text-xs md:text-sm text-muted-foreground hover:text-foreground"
+                    >
+                      <LogOut className="h-3 w-3 md:h-4 md:w-4" />
+                      <span className="hidden sm:inline ml-1">退出</span>
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="sm" asChild className="text-xs md:text-sm">
+                      <Link href="/login" className="flex items-center gap-1">
+                        <User className="h-3 w-3 md:h-4 md:w-4" />
+                        <span>登录</span>
+                      </Link>
+                    </Button>
+                    <Button variant="default" size="sm" asChild className="text-xs md:text-sm">
+                      <Link href="/register" className="flex items-center gap-1">
+                        <span>注册</span>
+                      </Link>
+                    </Button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* 主内容区 */}
         <Card className="min-h-[500px] md:min-h-[600px]">
