@@ -72,9 +72,10 @@ export default function HomeContent({ initialUsername, initialIsLoggedIn }: Home
   const [gamePhase, setGamePhase] = useState<GamePhase>("setup");
   const [gameResult, setGameResult] = useState<GameResult>("timeout");
 
-  // 用户状态
+  // 用户状态 - 优先使用初始值（服务端传入），然后在客户端更新
   const [username, setUsername] = useState<string>(initialUsername || "");
   const [isLoggedIn, setIsLoggedIn] = useState(initialIsLoggedIn || false);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   // 用户设置
   const [gender, setGender] = useState<"male" | "female">("male");
@@ -130,17 +131,33 @@ export default function HomeContent({ initialUsername, initialIsLoggedIn }: Home
 
   // 读取用户登录状态（从客户端 cookies）
   useEffect(() => {
+    // 只在客户端执行
+    if (typeof window === 'undefined') return;
+    
     const getUsernameCookie = () => {
       const cookies = document.cookie.split(';').reduce((acc: Record<string, string>, cookie) => {
-        const [key, value] = cookie.trim().split('=');
-        acc[key] = decodeURIComponent(value);
+        const parts = cookie.trim().split('=');
+        if (parts.length >= 2) {
+          const key = parts[0];
+          const value = parts.slice(1).join('='); // 处理值中包含等号的情况
+          if (key) {
+            acc[key] = decodeURIComponent(value);
+          }
+        }
         return acc;
       }, {});
       return cookies.username || "";
     };
-    const cookieUsername = getUsernameCookie();
-    setUsername(cookieUsername);
-    setIsLoggedIn(!!cookieUsername);
+    
+    // 延迟执行，确保 cookie 已经加载
+    const timer = setTimeout(() => {
+      const cookieUsername = getUsernameCookie();
+      setUsername(cookieUsername);
+      setIsLoggedIn(!!cookieUsername);
+      setIsLoaded(true);
+    }, 100);
+    
+    return () => clearTimeout(timer);
   }, []);
 
   // 退出登录

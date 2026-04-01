@@ -1,14 +1,12 @@
-import { cookies } from "next/headers";
 import HomeContent from "./home-content";
 
-export default async function Home() {
-  const cookieStore = await cookies();
-  const usernameCookie = cookieStore.get("username");
-  
+export default function Home() {
+  // 不在服务端读取 cookie，完全依赖客户端读取
+  // 这样可以避免 Next.js 16 中 cookies() API 的兼容性问题
   return (
     <HomeContent 
-      initialUsername={usernameCookie?.value} 
-      initialIsLoggedIn={!!usernameCookie?.value} 
+      initialUsername={undefined} 
+      initialIsLoggedIn={false} 
     />
   );
 }
