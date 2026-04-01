@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -22,6 +23,7 @@ import {
   RefreshCw,
   MessageCircle,
   User,
+  BookOpen,
 } from "lucide-react";
 
 // 类型定义
@@ -699,6 +701,14 @@ export default function Home() {
             哄哄模拟器
           </h1>
           <p className="text-xs md:text-sm text-muted-foreground mt-1 md:mt-2">在虚拟环境中练习高情商沟通</p>
+          <div className="mt-3">
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/blog" className="flex items-center gap-2">
+                <BookOpen className="h-4 w-4" />
+                恋爱攻略
+              </Link>
+            </Button>
+          </div>
         </div>
 
         {/* 主内容区 */}
