@@ -56,8 +56,8 @@ export async function POST(request: NextRequest) {
     // 设置用户ID cookie
     response.cookies.set("userId", user.id.toString(), {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      secure: true, // 必须为 true 才能在跨域 iframe 中使用 SameSite=None
+      sameSite: "none", // 允许跨域 iframe 设置 cookie
       maxAge: 60 * 60 * 24 * 30, // 30天
       path: "/",
     });
@@ -65,8 +65,8 @@ export async function POST(request: NextRequest) {
     // 设置用户名cookie
     response.cookies.set("username", user.username, {
       httpOnly: false,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      secure: true, // 必须为 true 才能在跨域 iframe 中使用 SameSite=None
+      sameSite: "none", // 允许跨域 iframe 设置 cookie
       maxAge: 60 * 60 * 24 * 30, // 30天
       path: "/",
     });
