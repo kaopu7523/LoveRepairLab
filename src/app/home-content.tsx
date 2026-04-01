@@ -101,6 +101,11 @@ export default function HomeContentFixed() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
 
+  // 游戏记录保存状态
+  const [showRecordSavedModal, setShowRecordSavedModal] = useState(false);
+  const [showLoginPromptModal, setShowLoginPromptModal] = useState(false);
+  const [recordSavedMessage, setRecordSavedMessage] = useState("");
+
   // 引用
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -391,7 +396,58 @@ export default function HomeContentFixed() {
       setHasBonusRound(false);
     }
 
+    // 保存游戏记录
+    saveGameRecord(finalResult);
+
     getAnalysis();
+  };
+
+  // 保存游戏记录
+  const saveGameRecord = async (finalResult: GameResult) => {
+    try {
+      const userId = localStorage.getItem('userId');
+      const username = localStorage.getItem('username');
+
+      if (!userId || !username) {
+        // 未登录用户，显示登录提示
+        setShowLoginPromptModal(true);
+        return;
+      }
+
+      // 获取场景名称
+      const scenario = scenarios.find((s) => s.id === selectedScenario);
+      const scenarioName = scenario?.name || "自定义场景";
+
+      // 判断是否通关
+      const isWin = finalResult === "win" || finalResult === "almost_perfect" || finalResult === "basically_forgiven";
+      const resultText = isWin ? "通关" : "失败";
+
+      // 调用保存记录接口
+      const response = await fetch("/api/game-records", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": userId,
+        },
+        body: JSON.stringify({
+          scenario: scenarioName,
+          final_score: forgivenessScore,
+          result: resultText,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        // 保存成功，显示提示
+        setRecordSavedMessage("您的游戏记录已经保存");
+        setShowRecordSavedModal(true);
+      } else {
+        console.error("保存游戏记录失败:", data.error);
+      }
+    } catch (error) {
+      console.error("保存游戏记录失败:", error);
+    }
   };
 
   // 获取复盘分析
@@ -816,8 +872,13 @@ export default function HomeContentFixed() {
 
                 {isLoggedIn ? (
                   <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="sm" asChild className="text-xs md:text-sm">
+                      <Link href="/profile" className="flex items-center gap-1">
+                        <User className="h-3 w-3 md:h-4 md:w-4" />
+                        <span className="hidden sm:inline">个人中心</span>
+                      </Link>
+                    </Button>
                     <div className="hidden sm:flex items-center gap-2 px-2 py-1 bg-primary/10 rounded-md">
-                      <User className="h-3 w-3 text-primary" />
                       <span className="text-xs font-medium text-primary">
                         {username}
                       </span>
@@ -869,6 +930,53 @@ export default function HomeContentFixed() {
         </Card>
 
         <audio ref={audioRef} />
+
+        {/* 游戏记录保存成功弹窗 */}
+        {showRecordSavedModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <Card className="max-w-sm w-full">
+              <CardContent className="p-6 text-center">
+                <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold mb-2">保存成功</h3>
+                <p className="text-muted-foreground mb-4">{recordSavedMessage}</p>
+                <Button onClick={() => setShowRecordSavedModal(false)} className="w-full">
+                  确定
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* 登录提示弹窗 */}
+        {showLoginPromptModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <Card className="max-w-sm w-full">
+              <CardContent className="p-6 text-center">
+                <User className="h-12 w-12 text-primary mx-auto mb-4" />
+                <h3 className="text-lg font-semibold mb-2">需要登录</h3>
+                <p className="text-muted-foreground mb-4">登录后可保存你的游戏记录</p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowLoginPromptModal(false)}
+                    className="flex-1"
+                  >
+                    取消
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      setShowLoginPromptModal(false);
+                      window.location.href = "/login";
+                    }}
+                    className="flex-1"
+                  >
+                    去登录
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
       </div>
     </div>
   );
