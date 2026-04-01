@@ -60,7 +60,7 @@ interface Scenario {
   gender: string;
 }
 
-export default function HomeContent() {
+export default function HomeContentFixed() {
   const router = useRouter();
 
   // 游戏状态
@@ -105,6 +105,37 @@ export default function HomeContent() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
+  // 获取用户信息的函数
+  const fetchUserInfo = async () => {
+    console.log('[Debug] 开始获取用户信息...');
+    try {
+      const response = await fetch('/api/me');
+      const data = await response.json();
+      
+      console.log('[Debug] /api/me 返回结果:', data);
+
+      if (data.success && data.isLoggedIn && data.user) {
+        console.log('[Debug] 用户已登录，设置用户名:', data.user.username);
+        setUsername(data.user.username);
+        setIsLoggedIn(true);
+      } else {
+        console.log('[Debug] 用户未登录');
+        setUsername('');
+        setIsLoggedIn(false);
+      }
+    } catch (error) {
+      console.error('[Debug] 获取用户信息失败:', error);
+      setUsername('');
+      setIsLoggedIn(false);
+    }
+  };
+
+  // 组件挂载时获取用户信息
+  useEffect(() => {
+    console.log('[Debug] HomeContent 组件挂载，准备获取用户信息');
+    fetchUserInfo();
+  }, []);
+
   // 加载人设和场景
   useEffect(() => {
     fetch("/api/chat")
@@ -123,43 +154,6 @@ export default function HomeContent() {
       .catch(console.error);
   }, []);
 
-  // 读取用户登录状态（通过 API 接口）
-  useEffect(() => {
-    // 只在客户端执行
-    if (typeof window === 'undefined') return;
-    
-    let mounted = true;
-
-    const fetchUserInfo = async () => {
-      try {
-        const response = await fetch('/api/me');
-        const data = await response.json();
-
-        if (mounted) {
-          if (data.success && data.isLoggedIn && data.user) {
-            setUsername(data.user.username);
-            setIsLoggedIn(true);
-          } else {
-            setUsername('');
-            setIsLoggedIn(false);
-          }
-        }
-      } catch (error) {
-        console.error('获取用户信息失败:', error);
-        if (mounted) {
-          setUsername('');
-          setIsLoggedIn(false);
-        }
-      }
-    };
-
-    fetchUserInfo();
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
   // 退出登录
   const handleLogout = async () => {
     try {
@@ -168,7 +162,7 @@ export default function HomeContent() {
       });
       setUsername("");
       setIsLoggedIn(false);
-      router.refresh();
+      fetchUserInfo(); // 重新获取用户信息
     } catch (error) {
       console.error("退出登录失败:", error);
     }
@@ -186,22 +180,18 @@ export default function HomeContent() {
     const audio = audioRef.current;
 
     if (currentAudioUrl && audio) {
-      // 停止当前播放的音频（如果有的话）
       if (!audio.paused) {
         audio.pause();
         audio.currentTime = 0;
       }
 
-      // 设置新的音频源并播放
       audio.src = currentAudioUrl;
       audio.play().catch((error) => {
-        // 忽略AbortError，这是正常的（用户离开页面或快速切换）
         if (error.name !== 'AbortError') {
           console.error('播放音频失败:', error);
         }
       });
 
-      // 清理函数：组件卸载时停止播放
       return () => {
         if (audio && !audio.paused) {
           audio.pause();
@@ -365,7 +355,6 @@ export default function HomeContent() {
   const endGame = (result: GameResult) => {
     let finalResult: GameResult = result;
 
-    // 优先检查：如果对方明确说了"原谅"，直接判定为完全和好
     const lastAssistantMessage = messages.filter((m) => m.role === "assistant").pop();
     const forgivenessKeywords = ["原谅", "原谅你", "原谅我了", "原谅你了", "接受", "接受你", "接受道歉", "不怪你了"];
     
@@ -508,9 +497,7 @@ export default function HomeContent() {
 
   // 渲染游戏界面（微信风格）
   const renderPlaying = () => {
-    // 对方头像（根据用户性别选择异性头像）
     const partnerAvatar = gender === "male" ? "/avatar-female.jpg" : "/avatar-male.jpg";
-    // 用户头像（根据用户性别选择对应头像）
     const userAvatar = gender === "male" ? "/avatar-male.jpg" : "/avatar-female.jpg";
 
     return (
@@ -534,7 +521,7 @@ export default function HomeContent() {
           </CardContent>
         </Card>
 
-        {/* 对话区域 - 微信风格 */}
+        {/* 对话区域 */}
         <Card className="flex-1 overflow-hidden bg-gradient-to-b from-gray-50 to-white">
           <CardContent className="p-2 md:p-4 h-full">
             <ScrollArea className="h-full pr-2 md:pr-4" ref={scrollAreaRef}>
@@ -549,7 +536,6 @@ export default function HomeContent() {
 
                 {messages.map((msg, idx) => (
                   <div key={idx} className={`flex gap-2 md:gap-3 ${msg.role === "user" ? "flex-row-reverse" : "flex-row"}`}>
-                    {/* 头像 */}
                     <div className="flex-shrink-0">
                       <div className={`w-8 h-8 md:w-10 md:h-10 rounded-full overflow-hidden border-2 ${msg.role === "user" ? "border-primary" : "border-muted"}`}>
                         <img
@@ -560,7 +546,6 @@ export default function HomeContent() {
                       </div>
                     </div>
 
-                    {/* 消息气泡 */}
                     <div className={`max-w-[70%] md:max-w-[70%] ${msg.role === "user" ? "items-end" : "items-start"} flex flex-col`}>
                       <div className={`px-3 py-2 md:px-4 md:py-2.5 rounded-2xl ${
                         msg.role === "user"
@@ -574,7 +559,6 @@ export default function HomeContent() {
                         <button
                           onClick={() => {
                             if (audioRef.current) {
-                              // 停止当前播放的音频
                               if (!audioRef.current.paused) {
                                 audioRef.current.pause();
                                 audioRef.current.currentTime = 0;
@@ -621,7 +605,6 @@ export default function HomeContent() {
         {/* 输入区域 */}
         <Card>
           <CardContent className="p-2 md:p-4 space-y-2 md:space-y-3">
-            {/* 预设回答按钮 */}
             {suggestions.length > 0 && !isLoadingSuggestions && (
               <div className="flex flex-wrap gap-1.5 md:gap-2">
                 {suggestions.map((suggestion, idx) => (
@@ -646,7 +629,6 @@ export default function HomeContent() {
               </div>
             )}
 
-            {/* 自定义输入 */}
             <div className="flex gap-2">
               <Textarea
                 id="user-input"
@@ -698,7 +680,6 @@ export default function HomeContent() {
 
     return (
       <div className="space-y-4 md:space-y-6">
-        {/* 结果展示 */}
         <div className="text-center space-y-3 md:space-y-4">
           <div className="text-4xl md:text-6xl">{config.emoji}</div>
           <div>
@@ -715,7 +696,6 @@ export default function HomeContent() {
           <p className="text-sm md:text-base text-muted-foreground">{config.description}</p>
         </div>
 
-        {/* 复盘卡片 */}
         {isAnalyzing ? (
           <Card>
             <CardContent className="p-4 md:p-6">
@@ -761,7 +741,6 @@ export default function HomeContent() {
           )
         )}
 
-        {/* 操作按钮 */}
         <div className="flex flex-col gap-2 md:gap-3">
           {hasBonusRound && (
             <Button onClick={useBonusRound} className="w-full" size="lg">
@@ -789,7 +768,6 @@ export default function HomeContent() {
         <Card className="mb-4 md:mb-6 bg-white/80 backdrop-blur-sm border-primary/20">
           <CardContent className="p-3 md:p-4">
             <div className="flex items-center justify-between">
-              {/* 左侧：标题 */}
               <div className="flex items-center gap-2 md:gap-3">
                 <Heart className="h-5 w-5 md:h-6 md:w-6 text-pink-500" />
                 <div>
@@ -800,9 +778,7 @@ export default function HomeContent() {
                 </div>
               </div>
 
-              {/* 右侧：导航按钮 */}
               <div className="flex items-center gap-2">
-                {/* 功能入口 */}
                 <Button variant="ghost" size="sm" asChild className="hidden sm:flex">
                   <Link href="/blog" className="flex items-center gap-2">
                     <BookOpen className="h-4 w-4" />
@@ -817,7 +793,6 @@ export default function HomeContent() {
                   </Link>
                 </Button>
 
-                {/* 移动端菜单 */}
                 <div className="flex gap-1 sm:hidden">
                   <Button variant="ghost" size="sm" asChild>
                     <Link href="/blog">
@@ -831,10 +806,8 @@ export default function HomeContent() {
                   </Button>
                 </div>
 
-                {/* 分隔线 */}
                 <div className="w-px h-6 bg-border mx-1" />
 
-                {/* 登录状态 */}
                 {isLoggedIn ? (
                   <div className="flex items-center gap-2">
                     <div className="hidden sm:flex items-center gap-2 px-2 py-1 bg-primary/10 rounded-md">
@@ -889,7 +862,6 @@ export default function HomeContent() {
           </CardContent>
         </Card>
 
-        {/* 音频播放器（隐藏） */}
         <audio ref={audioRef} />
       </div>
     </div>
