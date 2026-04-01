@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Clock, Calendar } from "lucide-react";
-import { blogPosts } from "@/data/blog-posts";
+import { getSupabaseClient } from "@/storage/database/supabase-client";
 
 interface BlogPageProps {
   params: Promise<{
@@ -11,17 +11,17 @@ interface BlogPageProps {
   }>;
 }
 
-export async function generateStaticParams() {
-  return blogPosts.map((post) => ({
-    slug: post.slug,
-  }));
-}
-
 export default async function BlogDetailPage({ params }: BlogPageProps) {
   const { slug } = await params;
-  const post = blogPosts.find((p) => p.slug === slug);
+  const client = getSupabaseClient();
 
-  if (!post) {
+  const { data: post, error } = await client
+    .from("blog_posts")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (error || !post) {
     notFound();
   }
 
@@ -41,18 +41,18 @@ export default async function BlogDetailPage({ params }: BlogPageProps) {
         {/* 文章内容 */}
         <Card>
           <CardHeader>
-            <div className="text-5xl mb-4">{post.coverEmoji}</div>
+            <div className="text-5xl mb-4">{post.cover_emoji}</div>
             <CardTitle className="text-xl md:text-3xl mb-4">
               {post.title}
             </CardTitle>
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
-                <span>{post.date}</span>
+                <span>{new Date(post.created_at).toLocaleDateString("zh-CN")}</span>
               </div>
               <div className="flex items-center gap-1">
                 <Clock className="h-4 w-4" />
-                <span>{post.readTime}</span>
+                <span>3分钟</span>
               </div>
             </div>
           </CardHeader>
