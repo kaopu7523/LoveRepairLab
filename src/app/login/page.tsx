@@ -40,8 +40,9 @@ export default function LoginPage() {
       const data = await response.json();
 
       if (data.success) {
-        // 登录成功，跳转到首页
+        // 登录成功，跳转到首页并刷新状态
         router.push("/");
+        router.refresh();
       } else {
         setError(data.error || "登录失败");
       }

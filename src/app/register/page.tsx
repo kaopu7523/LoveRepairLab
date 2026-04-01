@@ -56,8 +56,9 @@ export default function RegisterPage() {
       const data = await response.json();
 
       if (data.success) {
-        // 注册成功，跳转到首页
+        // 注册成功，跳转到首页并刷新状态
         router.push("/");
+        router.refresh();
       } else {
         setError(data.error || "注册失败");
       }
