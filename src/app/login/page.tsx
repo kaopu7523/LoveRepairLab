@@ -39,7 +39,12 @@ export default function LoginPage() {
       const data = await response.json();
 
       if (data.success) {
-        // 登录成功，跳转到首页并刷新页面
+        // 登录成功，将用户信息存储到 localStorage
+        if (data.user) {
+          localStorage.setItem('userId', data.user.id.toString());
+          localStorage.setItem('username', data.user.username);
+        }
+        // 跳转到首页并刷新页面
         window.location.href = "/";
       } else {
         setError(data.error || "登录失败");

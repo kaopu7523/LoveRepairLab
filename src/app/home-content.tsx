@@ -106,17 +106,17 @@ export default function HomeContentFixed() {
   const audioRef = useRef<HTMLAudioElement>(null);
 
   // 获取用户信息的函数
-  const fetchUserInfo = async () => {
-    console.log('[Debug] 开始获取用户信息...');
+  const fetchUserInfo = () => {
+    console.log('[Debug] 开始从 localStorage 获取用户信息...');
     try {
-      const response = await fetch('/api/me');
-      const data = await response.json();
-      
-      console.log('[Debug] /api/me 返回结果:', data);
+      const userId = localStorage.getItem('userId');
+      const username = localStorage.getItem('username');
 
-      if (data.success && data.isLoggedIn && data.user) {
-        console.log('[Debug] 用户已登录，设置用户名:', data.user.username);
-        setUsername(data.user.username);
+      console.log('[Debug] localStorage 中的用户信息:', { userId, username });
+
+      if (userId && username) {
+        console.log('[Debug] 用户已登录，设置用户名:', username);
+        setUsername(username);
         setIsLoggedIn(true);
       } else {
         console.log('[Debug] 用户未登录');
@@ -157,12 +157,18 @@ export default function HomeContentFixed() {
   // 退出登录
   const handleLogout = async () => {
     try {
+      // 清除 localStorage 中的用户信息
+      localStorage.removeItem('userId');
+      localStorage.removeItem('username');
+      
+      // 调用后端退出接口
       await fetch("/api/logout", {
         method: "POST",
       });
+      
+      // 更新前端状态
       setUsername("");
       setIsLoggedIn(false);
-      fetchUserInfo(); // 重新获取用户信息
     } catch (error) {
       console.error("退出登录失败:", error);
     }
