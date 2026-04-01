@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { ArrowLeft, LogIn, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -40,9 +39,8 @@ export default function LoginPage() {
       const data = await response.json();
 
       if (data.success) {
-        // 登录成功，跳转到首页并刷新状态
-        router.push("/");
-        router.refresh();
+        // 登录成功，跳转到首页并刷新页面
+        window.location.href = "/";
       } else {
         setError(data.error || "登录失败");
       }
