@@ -4,6 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Clock, Calendar, Sparkles } from "lucide-react";
 import { getSupabaseClient } from "@/storage/database/supabase-client";
 
+// 强制使用动态渲染，避免构建时预渲染失败
+export const dynamic = 'force-dynamic';
+
 export default async function BlogListPage() {
   const client = getSupabaseClient();
 
