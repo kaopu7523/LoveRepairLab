@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft, UserPlus, Loader2 } from "lucide-react";
+import { Turnstile } from '@marsidev/react-turnstile'
+
 
 export default function RegisterPage() {
   const [username, setUsername] = useState("");
@@ -15,6 +17,7 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,6 +148,25 @@ export default function RegisterPage() {
                   {error}
                 </div>
               )}
+
+              {/* 人机验证 */}
+              <div className="mt-4">
+                <Turnstile
+                  siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
+                  onSuccess={(token) => {
+                    setTurnstileToken(token)
+                  }}
+                  onError={(error) => {
+                    console.error('Turnstile error:', error)
+                  }}
+                  onExpire={() => {
+                    console.log('Turnstile expired')
+                  }}
+                />
+                {!turnstileToken && (
+                  <p className="text-xs text-muted-foreground mt-2">请完成人机验证</p>
+                )}
+              </div>
 
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? (
