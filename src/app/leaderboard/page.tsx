@@ -269,7 +269,7 @@ export default function LeaderboardPage() {
           <Card className="mt-4 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
             <CardContent className="p-4">
               <p className="text-sm text-blue-700 dark:text-blue-300 text-center">
-                💪 加油！你还没有上榜，继续努力提高分数吧！
+                💪 加油！你还没有上榜，继续努力吧！
               </p>
             </CardContent>
           </Card>

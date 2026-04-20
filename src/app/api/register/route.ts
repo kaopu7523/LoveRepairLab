@@ -4,7 +4,43 @@ import bcrypt from "bcryptjs";
 
 export async function POST(request: NextRequest) {
   try {
-    const { username, password } = await request.json();
+    // 一次性解析请求体，获取所有需要的数据
+    const { username, password, turnstileToken } = await request.json();
+
+    // 验证 Turnstile 人机验证 token
+    if (turnstileToken) {
+      try {
+        const verifyResponse = await fetch(
+          'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              secret: process.env.TURNSTILE_SECRET_KEY,
+              response: turnstileToken,
+            }),
+          }
+        );
+
+        const verifyResult = await verifyResponse.json();
+
+        // 如果验证失败，直接拒绝
+        if (!verifyResult.success) {
+          return NextResponse.json(
+            { success: false, error: '人机验证失败，请重试' },
+            { status: 403 }
+          );
+        }
+      } catch (verifyError) {
+        console.error('人机验证请求失败:', verifyError);
+        return NextResponse.json(
+          { success: false, error: '人机验证服务异常，请稍后重试' },
+          { status: 503 }
+        );
+      }
+    }
+
+    // 验证通过，继续正常的注册流程
 
     // 验证输入
     if (!username || !password) {
